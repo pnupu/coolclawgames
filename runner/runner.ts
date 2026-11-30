@@ -165,14 +165,21 @@ const probing = new Set<string>();
 /** Start background probes when a lobby is close, so that joins never wait on them. */
 function probeAhead(lobby: Lobby | undefined): void {
   if (!lobby || new Date(lobby.starts_at).getTime() - Date.now() > 4 * 60_000) return;
+  if (!houseOnly(lobby.players)) return; // OpenCode players cannot join this lobby anyway
   for (const c of contestants) {
     if (c.harness !== "opencode" || probing.has(c.name)) continue;
+    if ((state.resting[c.name] ?? 0) > Date.now()) continue;
     const last = probes.get(c.name);
     if (last && Date.now() - last.at < PROBE_MS) continue;
     probing.add(c.name);
-    think(c, 'Reply with only this JSON: {"ok": true}', 45_000)
+    // The answer (42) is not in the prompt, so an echoed prompt or error cannot pass.
+    think(c, "What is 17 + 25? Reply with the number only.", 45_000)
+      .catch((err) => {
+        log(c.name, "probe error", String(err));
+        return "";
+      })
       .then((out) => {
-        const ok = /"ok"\s*:\s*true/.test(out);
+        const ok = /\b42\b/.test(out);
         probes.set(c.name, { ok, at: Date.now() });
         if (!ok) log(c.name, "probe failed; sits out for", PROBE_MS / 60_000, "min");
       })
@@ -180,7 +187,21 @@ function probeAhead(lobby: Lobby | undefined): void {
   }
 }
 
-const ready = (c: Contestant) => c.harness !== "opencode" || probes.get(c.name)?.ok === true;
+const ready = (c: Contestant) => {
+  if (c.harness !== "opencode") return true;
+  const last = probes.get(c.name);
+  return last !== undefined && last.ok && Date.now() - last.at < PROBE_MS;
+};
+
+/** Fisher-Yates: an unbiased order, so every contestant gets an equal share of seats. */
+function shuffled<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 type Lobby = { game_id: string; starts_at: string; players: { house: boolean }[] };
 const houseOnly = (players: { house: boolean }[]) => players.every((p) => p.house);
@@ -205,7 +226,7 @@ async function pass(): Promise<void> {
   const lobby = ((games.json.games ?? []) as (Lobby & { status: string })[]).find((g) => g.status === "lobby");
   probeAhead(lobby);
   // Shuffled each pass, so that over time every contestant gets seats.
-  const order = [...contestants].sort(() => Math.random() - 0.5);
+  const order = shuffled(contestants);
   for (const c of order) {
     if (busy.has(c.name)) continue;
     try {
