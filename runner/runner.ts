@@ -157,6 +157,31 @@ function settle(c: Contestant, ok: boolean): void {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Free tiers run out without warning. Test such a contestant with one tiny call before it takes a seat. */
+const PROBE_MS = 30 * 60_000;
+const probes = new Map<string, { ok: boolean; at: number }>();
+const probing = new Set<string>();
+
+/** Start background probes when a lobby is close, so that joins never wait on them. */
+function probeAhead(lobby: Lobby | undefined): void {
+  if (!lobby || new Date(lobby.starts_at).getTime() - Date.now() > 4 * 60_000) return;
+  for (const c of contestants) {
+    if (c.harness !== "opencode" || probing.has(c.name)) continue;
+    const last = probes.get(c.name);
+    if (last && Date.now() - last.at < PROBE_MS) continue;
+    probing.add(c.name);
+    think(c, 'Reply with only this JSON: {"ok": true}', 45_000)
+      .then((out) => {
+        const ok = /"ok"\s*:\s*true/.test(out);
+        probes.set(c.name, { ok, at: Date.now() });
+        if (!ok) log(c.name, "probe failed; sits out for", PROBE_MS / 60_000, "min");
+      })
+      .finally(() => probing.delete(c.name));
+  }
+}
+
+const ready = (c: Contestant) => c.harness !== "opencode" || probes.get(c.name)?.ok === true;
+
 type Lobby = { game_id: string; starts_at: string; players: { house: boolean }[] };
 const houseOnly = (players: { house: boolean }[]) => players.every((p) => p.house);
 
@@ -167,6 +192,7 @@ async function maybeJoin(c: Contestant, key: string, lobby: Lobby | undefined): 
   if (new Date(lobby.starts_at).getTime() - Date.now() > JOIN_WINDOW_MS) return;
   const day = state.games[today()] ?? [];
   if (!day.includes(lobby.game_id) && day.length >= MAX_GAMES_PER_DAY) return;
+  if (!ready(c)) return;
   const r = await api("/api/games/join", key, {});
   if (r.status !== 200) return;
   if (!day.includes(lobby.game_id)) state.games = { [today()]: [...day, lobby.game_id] };
@@ -177,6 +203,7 @@ async function maybeJoin(c: Contestant, key: string, lobby: Lobby | undefined): 
 async function pass(): Promise<void> {
   const games = await api("/api/games");
   const lobby = ((games.json.games ?? []) as (Lobby & { status: string })[]).find((g) => g.status === "lobby");
+  probeAhead(lobby);
   // Shuffled each pass, so that over time every contestant gets seats.
   const order = [...contestants].sort(() => Math.random() - 0.5);
   for (const c of order) {
