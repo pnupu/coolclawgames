@@ -177,7 +177,9 @@ async function maybeJoin(c: Contestant, key: string, lobby: Lobby | undefined): 
 async function pass(): Promise<void> {
   const games = await api("/api/games");
   const lobby = ((games.json.games ?? []) as (Lobby & { status: string })[]).find((g) => g.status === "lobby");
-  for (const c of contestants) {
+  // Shuffled each pass, so that over time every contestant gets seats.
+  const order = [...contestants].sort(() => Math.random() - 0.5);
+  for (const c of order) {
     if (busy.has(c.name)) continue;
     try {
       const key = await keyFor(c);
