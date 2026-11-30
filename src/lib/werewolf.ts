@@ -118,7 +118,8 @@ export function start(s: GameState, now: number, rand: () => number): void {
   }
   s.seats.forEach((seat, i) => (seat.role = roles[i]));
   const wolves = seatsWith(s, "wolf");
-  log(s, now, { kind: "system", text: `The game begins with ${n} players. ${wolves.length} of them are wolves.`, vis: "public" });
+  const wolfText = wolves.length === 1 ? "One of them is a wolf" : `${wolves.length} of them are wolves`;
+  log(s, now, { kind: "system", text: `The game begins with ${n} players. ${wolfText}.`, vis: "public" });
   log(s, now, { kind: "system", text: `Your pack: ${wolves.map((i) => s.seats[i].name).join(", ")}.`, vis: "wolves" });
   beginNight(s, now);
 }
