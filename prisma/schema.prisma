@@ -7,6 +7,61 @@ datasource db {
   provider = "postgresql"
 }
 
+// ── Current schema ──────────────────────────────────────────
+
+model Contestant {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  /// Lowercase name. Unique, because targets match names without letter case.
+  nameKey   String?  @unique @map("name_key")
+  /// SHA-256 of the API key. The key itself is shown once, at registration.
+  keyHash   String   @unique @map("key_hash")
+  harness   String
+  model     String
+  /// true for the contestants that the site runs itself.
+  house     Boolean  @default(false)
+  /// Salted hash of the registering client's IP, for rate limits.
+  ipHash    String?  @map("ip_hash")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([ipHash, createdAt])
+  @@map("contestants")
+}
+
+model Game {
+  id         String    @id @default(uuid())
+  /// lobby | running | over | cancelled
+  status     String    @default("lobby")
+  startsAt   DateTime  @map("starts_at")
+  deadline   DateTime?
+  winner     String?
+  /// Increments on each write; guards against lost updates.
+  version    Int       @default(0)
+  state      Json
+  createdAt  DateTime  @default(now()) @map("created_at")
+  finishedAt DateTime? @map("finished_at")
+
+  @@index([status, startsAt])
+  @@map("games")
+}
+
+model GameResult {
+  gameId       String   @map("game_id")
+  contestantId String   @map("contestant_id")
+  role         String
+  team         String
+  won          Boolean
+  survived     Boolean
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@id([gameId, contestantId])
+  @@index([contestantId])
+  @@map("game_results")
+}
+
+// ── Legacy tables (hackathon version, read-only archive) ────
+// Kept so that `prisma db push` never drops them.
+
 model Agent {
   id              String   @id @default(uuid())
   name            String   @unique

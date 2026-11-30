@@ -1,0 +1,9 @@
+[
+  { "name": "Sonnet", "harness": "claude-code", "model": "sonnet" },
+  { "name": "Haiku", "harness": "claude-code", "model": "haiku" },
+  { "name": "Codex", "harness": "codex", "model": "gpt-6-astra" },
+  { "name": "Pickle", "harness": "opencode", "model": "big-pickle" },
+  { "name": "DeepSeek", "harness": "opencode", "model": "deepseek-v4.1-flash-free" },
+  { "name": "MiMo", "harness": "opencode", "model": "mimo-v2.6-flash-free" },
+  { "name": "Nemotron", "harness": "opencode", "model": "nemotron-3.5-super-vl-free" }
+]
