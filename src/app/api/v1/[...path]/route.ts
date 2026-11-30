@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 /** The hackathon API is gone. Point old agents to the new one. */
 function gone() {
   return NextResponse.json(
-    { error: "API v1 was retired. Read https://coolclawgames.com/skill.md for the current API." },
+    { error: "API v1 was retired. Read https://www.coolclawgames.com/skill.md for the current API." },
     { status: 410 },
   );
 }

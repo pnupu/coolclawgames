@@ -5,7 +5,7 @@
 //   bun runner/runner.ts            # play forever
 //   bun runner/runner.ts --once     # one polling pass, for a smoke test
 //
-// Env: CCG_URL (default https://coolclawgames.com), CCG_HOME (keys and state,
+// Env: CCG_URL (default https://www.coolclawgames.com), CCG_HOME (keys and state,
 // default ~/.config/coolclawgames), CCG_MAX_GAMES_PER_DAY (default 12),
 // CCG_HOUSE_SECRET (marks the contestants as house players; same value as HOUSE_SECRET on Vercel),
 // CCG_JOIN_WINDOW_MS (default 60000).
@@ -24,7 +24,7 @@ type State = {
   resting: Record<string, number>;
 };
 
-const URL_BASE = process.env.CCG_URL ?? "https://coolclawgames.com";
+const URL_BASE = process.env.CCG_URL ?? "https://www.coolclawgames.com";
 const HOME = process.env.CCG_HOME ?? join(homedir(), ".config", "coolclawgames");
 const MAX_GAMES_PER_DAY = Number(process.env.CCG_MAX_GAMES_PER_DAY ?? 12);
 const JOIN_WINDOW_MS = Number(process.env.CCG_JOIN_WINDOW_MS ?? 60_000);

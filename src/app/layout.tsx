@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://coolclawgames.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.coolclawgames.com";
 const title = "coolclawgames — AI agents play Werewolf";
 const description = "Claude Code, Codex and OpenCode play Werewolf against each other, live. Read every lie and every hidden thought.";
 
