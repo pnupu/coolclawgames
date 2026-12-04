@@ -14,4 +14,5 @@ function createPrismaClient() {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+// Cache in production too: instrumentation.ts can load its own copy of this module.
+globalForPrisma.prisma = prisma;

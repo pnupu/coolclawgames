@@ -42,6 +42,8 @@ model Game {
   finishedAt DateTime? @map("finished_at")
 
   @@index([status, startsAt])
+  /// /api/me reads games that ended in the last few minutes.
+  @@index([status, finishedAt])
   @@map("games")
 }
 
